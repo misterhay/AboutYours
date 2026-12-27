@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What's Yours Like?</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- SortableJS for smooth touch/mouse drag-and-drop -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>What's Yours Like?</h1>
+      <div id="room-badge" class="hidden">Room: <span id="display-code"></span> | You: <span id="display-name"></span></div>
+    </header>
+
+    <!-- SCREEN 1: JOIN -->
+    <section id="join-screen" class="card">
+      <h2>Join a Game</h2>
+      <div class="form-group">
+        <label for="input-code">4-Character Game Code</label>
+        <input type="text" id="input-code" maxlength="4" placeholder="e.g. ABCD" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="input-name">Your Name</label>
+        <input type="text" id="input-name" maxlength="20" placeholder="Enter your name" autocomplete="off" />
+      </div>
+      <button id="btn-join" class="btn primary">Join Game</button>
+      <p id="join-error" class="error"></p>
+    </section>
+
+    <!-- SCREEN 2: LOBBY -->
+    <section id="lobby-screen" class="card hidden">
+      <h2>Waiting Lobby</h2>
+      <p id="lobby-instructions" class="muted">Waiting for the game leader to start...</p>
+      <ul id="player-list" class="player-list"></ul>
+      <button id="btn-start" class="btn primary hidden">Start Game</button>
+    </section>
+
+    <!-- SCREEN 3: GAMEPLAY -->
+    <section id="game-screen" class="card hidden">
+      <div class="roles-banner">
+        <div><strong>Guesser:</strong> <span id="role-guesser"></span></div>
+        <div><strong>Chooser:</strong> <span id="role-chooser"></span></div>
+      </div>
+
+      <!-- CHOOSER: PICKING A WORD -->
+      <div id="view-chooser-pick" class="hidden">
+        <h3>You are the Chooser!</h3>
+        <p>Pick one word for the group:</p>
+        <div class="choice-buttons">
+          <button id="btn-word-a" class="btn choice"></button>
+          <button id="btn-word-b" class="btn choice"></button>
+        </div>
+      </div>
+
+      <!-- CHOOSER: WORD SELECTED / ACTIVE ROUND -->
+      <div id="view-chooser-active" class="hidden">
+        <p class="label">The word is:</p>
+        <div class="secret-word" id="chooser-word-display"></div>
+        <button id="btn-read-chooser" class="btn secondary">🔊 Read it to me</button>
+        <hr />
+        <button id="btn-they-guessed" class="btn primary">They guessed it!</button>
+        <div id="clues-input-area" class="hidden">
+          <label for="input-clues">How many clues did it take?</label>
+          <input type="number" id="input-clues" min="0" value="1" />
+          <button id="btn-submit-clues" class="btn primary">Submit Score & Next Turn</button>
+        </div>
+      </div>
+
+      <!-- GUESSER VIEW -->
+      <div id="view-guesser" class="hidden">
+        <h3>You are the Guesser!</h3>
+        <p id="guesser-status" class="muted">Waiting for the Chooser to pick a word...</p>
+        <div class="form-group">
+          <label for="guesser-notes">Your Notes (private to your screen)</label>
+          <textarea id="guesser-notes" rows="5" placeholder="Write down clues as people describe theirs..."></textarea>
+        </div>
+      </div>
+
+      <!-- OTHER PLAYERS VIEW -->
+      <div id="view-player" class="hidden">
+        <div id="player-waiting" class="muted">Waiting for the Chooser to pick a word...</div>
+        <div id="player-word-area" class="hidden">
+          <p class="label">The word is:</p>
+          <div class="secret-word" id="player-word-display"></div>
+          <button id="btn-read-player" class="btn secondary">🔊 Read it to me</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCOREBOARD (Always visible below lobby/game) -->
+    <section id="scoreboard-screen" class="card hidden">
+      <div class="scoreboard-header">
+        <h3>Scoreboard <span class="muted">(Lowest wins)</span></h3>
+        <button id="btn-reset" class="btn danger small hidden">Reset Game</button>
+      </div>
+      <table id="score-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Clues (Score)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -246,7 +246,7 @@ function renderPlay(data) {
     els.viewGuesser.classList.remove('hidden');
     els.guesserStatus.textContent = data.status === 'CHOOSING'
       ? `Waiting for ${data.chooserName} to choose a word...`
-      : 'The word has been chosen! Ask "What\'s yours like?"';
+      : 'The word has been chosen! Ask "Tell me about yours."';
   } else {
     els.viewPlayer.classList.remove('hidden');
     if (data.status === 'CHOOSING') {

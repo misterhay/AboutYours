@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>What's Yours Like?</title>
+  <title>About Yours</title>
   <link rel="stylesheet" href="style.css" />
   <!-- SortableJS for smooth touch/mouse drag-and-drop -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -11,7 +11,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>What's Yours Like?</h1>
+      <h1>About Yours</h1>
       <div id="room-badge" class="hidden">Room: <span id="display-code"></span> | You: <span id="display-name"></span></div>
     </header>
 
@@ -28,6 +28,13 @@
       </div>
       <button id="btn-join" class="btn primary">Join Game</button>
       <p id="join-error" class="error"></p>
+      <hr />
+      <div class="qr-share">
+        <a href="https://misterhay.com/AboutYours" target="_blank" rel="noopener noreferrer" aria-label="Open About Yours at https://misterhay.com/AboutYours">
+          <img src="qr-about-yours.svg" alt="QR code linking to https://misterhay.com/AboutYours" width="160" height="160" />
+        </a>
+        <a class="qr-link" href="https://misterhay.com/AboutYours" target="_blank" rel="noopener noreferrer">misterhay.com/AboutYours</a>
+      </div>
     </section>
 
     <!-- SCREEN 2: LOBBY -->

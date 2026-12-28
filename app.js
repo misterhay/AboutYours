@@ -66,6 +66,27 @@ async function apiCall(payload) {
   return res.json();
 }
 
+function setButtonLoading(btn, isLoading, loadingText) {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.originalText) {
+      btn.dataset.originalText = btn.textContent;
+    }
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.setAttribute('aria-busy', 'true');
+    if (loadingText) btn.textContent = loadingText;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.removeAttribute('aria-busy');
+    if (btn.dataset.originalText) {
+      btn.textContent = btn.dataset.originalText;
+      delete btn.dataset.originalText;
+    }
+  }
+}
+
 function speakWord(word) {
   if (!word || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
@@ -123,7 +144,7 @@ els.displayName.addEventListener('click', () => {
   clearSavedName();
   els.inputName.value = '';
   els.joinError.textContent = '';
-  els.btnJoin.disabled = false;
+  setButtonLoading(els.btnJoin, false);
 
   state.playerName = '';
   state.isLeader = false;
@@ -153,14 +174,13 @@ els.btnJoin.addEventListener('click', async () => {
     return;
   }
 
-  els.btnJoin.disabled = true;
+  setButtonLoading(els.btnJoin, true, 'Joining...');
   els.joinError.textContent = '';
 
   try {
     const data = await apiCall({ action: 'join', gameCode, name });
     if (data.error) {
       els.joinError.textContent = data.error;
-      els.btnJoin.disabled = false;
       return;
     }
     state.gameCode = gameCode;
@@ -176,15 +196,21 @@ els.btnJoin.addEventListener('click', async () => {
     state.pollTimer = setInterval(pollState, 2500);
   } catch (err) {
     els.joinError.textContent = 'Could not connect to server.';
-    els.btnJoin.disabled = false;
+  } finally {
+    setButtonLoading(els.btnJoin, false);
   }
 });
 
 els.btnStart.addEventListener('click', async () => {
-  els.btnStart.disabled = true;
-  const data = await apiCall({ action: 'start', gameCode: state.gameCode });
-  renderGame(data);
-  els.btnStart.disabled = false;
+  setButtonLoading(els.btnStart, true, 'Starting...');
+  try {
+    const data = await apiCall({ action: 'start', gameCode: state.gameCode });
+    if (!data.error) renderGame(data);
+  } catch (err) {
+    // Allow retry if request fails
+  } finally {
+    setButtonLoading(els.btnStart, false);
+  }
 });
 
 els.btnWordA.addEventListener('click', () => chooseWord(els.btnWordA));
@@ -226,7 +252,7 @@ async function chooseWord(selectedBtn) {
 els.btnNextWords.addEventListener('click', async () => {
   els.btnWordA.disabled = true;
   els.btnWordB.disabled = true;
-  els.btnNextWords.disabled = true;
+  setButtonLoading(els.btnNextWords, true, 'Loading next two...');
   els.chooserError.textContent = '';
   try {
     const data = await apiCall({ action: 'nextWords', gameCode: state.gameCode });
@@ -240,7 +266,7 @@ els.btnNextWords.addEventListener('click', async () => {
   } finally {
     els.btnWordA.disabled = false;
     els.btnWordB.disabled = false;
-    els.btnNextWords.disabled = false;
+    setButtonLoading(els.btnNextWords, false);
   }
 });
 
@@ -318,19 +344,33 @@ els.btnTheyGuessed.addEventListener('click', () => {
 
 els.btnSubmitClues.addEventListener('click', async () => {
   const clues = parseInt(els.inputClues.value, 10) || 0;
-  els.btnSubmitClues.disabled = true;
-  const data = await apiCall({ action: 'guessed', gameCode: state.gameCode, clues });
-  els.cluesInputArea.classList.add('hidden');
-  els.btnTheyGuessed.classList.remove('hidden');
-  els.inputClues.value = '';
-  renderGame(data);
-  els.btnSubmitClues.disabled = false;
+  setButtonLoading(els.btnSubmitClues, true, 'Submitting...');
+  try {
+    const data = await apiCall({ action: 'guessed', gameCode: state.gameCode, clues });
+    if (!data.error) {
+      els.cluesInputArea.classList.add('hidden');
+      els.btnTheyGuessed.classList.remove('hidden');
+      els.inputClues.value = '';
+      renderGame(data);
+    }
+  } catch (err) {
+    // Allow retry if request fails
+  } finally {
+    setButtonLoading(els.btnSubmitClues, false);
+  }
 });
 
 els.btnReset.addEventListener('click', async () => {
   if (!confirm('Reset all scores and return to the lobby?')) return;
-  const data = await apiCall({ action: 'reset', gameCode: state.gameCode });
-  renderGame(data);
+  setButtonLoading(els.btnReset, true, 'Resetting...');
+  try {
+    const data = await apiCall({ action: 'reset', gameCode: state.gameCode });
+    if (!data.error) renderGame(data);
+  } catch (err) {
+    // Allow retry if request fails
+  } finally {
+    setButtonLoading(els.btnReset, false);
+  }
 });
 
 async function pollState() {

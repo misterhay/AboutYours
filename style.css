@@ -59,6 +59,10 @@ header h1 {
   text-decoration: underline;
 }
 
+.name-link:active {
+  opacity: 0.6;
+}
+
 .card {
   background: var(--card);
   border-radius: 14px;
@@ -106,7 +110,43 @@ textarea {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+  filter: brightness(0.93);
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn.loading {
+  cursor: wait;
+}
+
+.btn.loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .btn.primary {
@@ -261,6 +301,11 @@ textarea {
 }
 
 .btn-move:hover:not(:disabled) {
+  background: var(--secondary);
+}
+
+.btn-move:active:not(:disabled) {
+  transform: scale(0.92);
   background: var(--secondary);
 }
 

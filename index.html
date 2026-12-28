@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,11 +9,13 @@
   <!-- SortableJS for smooth touch/mouse drag-and-drop -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 </head>
+
 <body>
   <div class="container">
     <header>
       <h1>About Yours</h1>
-      <div id="room-badge" class="hidden">Room: <span id="display-code"></span> | You: <button type="button" id="display-name" class="name-link" title="Tap to clear name and return to join screen"></button></div>
+      <div id="room-badge" class="hidden">Room: <span id="display-code"></span> | You: <button type="button"
+          id="display-name" class="name-link" title="Tap to clear name and return to join screen"></button></div>
     </header>
 
     <!-- SCREEN 1: JOIN -->
@@ -20,7 +23,7 @@
       <h2>Join a Game</h2>
       <div class="form-group">
         <label for="input-code">4-Character Game Code</label>
-        <input type="text" id="input-code" maxlength="4" placeholder="e.g. ABCD" autocomplete="off" />
+        <input type="text" id="input-code" maxlength="4" placeholder="Enter game code" autocomplete="off" />
       </div>
       <div class="form-group">
         <label for="input-name">Your Name</label>
@@ -30,10 +33,13 @@
       <p id="join-error" class="error"></p>
       <hr />
       <div class="qr-share">
-        <a href="https://misterhay.com/AboutYours" target="_blank" rel="noopener noreferrer" aria-label="Open About Yours at https://misterhay.com/AboutYours">
-          <img src="qr-about-yours.svg" alt="QR code linking to https://misterhay.com/AboutYours" width="160" height="160" />
+        <a href="https://misterhay.com/AboutYours" target="_blank" rel="noopener noreferrer"
+          aria-label="Open About Yours at https://misterhay.com/AboutYours">
+          <img src="qr-about-yours.svg" alt="QR code linking to https://misterhay.com/AboutYours" width="160"
+            height="160" />
         </a>
-        <a class="qr-link" href="https://misterhay.com/AboutYours" target="_blank" rel="noopener noreferrer">misterhay.com/AboutYours</a>
+        <a class="qr-link" href="https://misterhay.com/AboutYours" target="_blank"
+          rel="noopener noreferrer">misterhay.com/AboutYours</a>
       </div>
     </section>
 
@@ -86,7 +92,8 @@
         <p id="guesser-status" class="muted">Waiting for the Chooser to pick a word...</p>
         <div class="form-group">
           <label for="guesser-notes">Your Notes (private to your screen)</label>
-          <textarea id="guesser-notes" rows="5" placeholder="• Write down clues as people describe theirs..."></textarea>
+          <textarea id="guesser-notes" rows="5"
+            placeholder="• Write down clues as people describe theirs..."></textarea>
         </div>
       </div>
 
@@ -122,4 +129,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>

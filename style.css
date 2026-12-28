@@ -135,6 +135,27 @@ textarea {
   padding: 18px;
 }
 
+.btn.choice.selected {
+  background: #0d5e57;
+  box-shadow: 0 0 0 3px #99f6e4;
+}
+
+.btn.choice.selected::after {
+  content: ' ✓';
+}
+
+.btn.choice.dimmed {
+  opacity: 0.4;
+}
+
+.chooser-status {
+  text-align: center;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 10px 0 0;
+}
+
 .roles-banner {
   display: flex;
   justify-content: space-between;

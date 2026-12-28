@@ -35,6 +35,7 @@ const els = {
   btnWordA: document.getElementById('btn-word-a'),
   btnWordB: document.getElementById('btn-word-b'),
   btnNextWords: document.getElementById('btn-next-words'),
+  chooserStatus: document.getElementById('chooser-status'),
   chooserError: document.getElementById('chooser-error'),
   chooserWordDisplay: document.getElementById('chooser-word-display'),
   btnReadChooser: document.getElementById('btn-read-chooser'),
@@ -120,14 +121,22 @@ els.btnStart.addEventListener('click', async () => {
   els.btnStart.disabled = false;
 });
 
-els.btnWordA.addEventListener('click', () => chooseWord(els.btnWordA.textContent));
-els.btnWordB.addEventListener('click', () => chooseWord(els.btnWordB.textContent));
+els.btnWordA.addEventListener('click', () => chooseWord(els.btnWordA));
+els.btnWordB.addEventListener('click', () => chooseWord(els.btnWordB));
 
-async function chooseWord(word) {
+async function chooseWord(selectedBtn) {
+  const word = selectedBtn.textContent;
+  const otherBtn = selectedBtn === els.btnWordA ? els.btnWordB : els.btnWordA;
+
   els.btnWordA.disabled = true;
   els.btnWordB.disabled = true;
   els.btnNextWords.disabled = true;
+  selectedBtn.classList.add('selected');
+  otherBtn.classList.add('dimmed');
   els.chooserError.textContent = '';
+  els.chooserStatus.textContent = `Submitting "${word}"...`;
+  els.chooserStatus.classList.remove('hidden');
+
   try {
     const data = await apiCall({ action: 'chooseWord', gameCode: state.gameCode, word });
     if (data.error) {
@@ -138,6 +147,10 @@ async function chooseWord(word) {
   } catch (err) {
     els.chooserError.textContent = 'Could not connect to server.';
   } finally {
+    selectedBtn.classList.remove('selected');
+    otherBtn.classList.remove('dimmed');
+    els.chooserStatus.textContent = '';
+    els.chooserStatus.classList.add('hidden');
     els.btnWordA.disabled = false;
     els.btnWordB.disabled = false;
     els.btnNextWords.disabled = false;
@@ -243,7 +256,7 @@ els.btnSubmitClues.addEventListener('click', async () => {
   const data = await apiCall({ action: 'guessed', gameCode: state.gameCode, clues });
   els.cluesInputArea.classList.add('hidden');
   els.btnTheyGuessed.classList.remove('hidden');
-  els.inputClues.value = 1;
+  els.inputClues.value = '';
   renderGame(data);
   els.btnSubmitClues.disabled = false;
 });
@@ -372,7 +385,10 @@ function renderPlay(data) {
     els.guesserNotes.value = '';
     els.cluesInputArea.classList.add('hidden');
     els.btnTheyGuessed.classList.remove('hidden');
+    els.inputClues.value = '';
     els.chooserError.textContent = '';
+    els.chooserStatus.textContent = '';
+    els.chooserStatus.classList.add('hidden');
     state.wordHidden = false;
   }
 

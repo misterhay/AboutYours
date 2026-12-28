@@ -157,6 +157,12 @@ textarea {
   margin: 10px 0;
 }
 
+.secret-word.word-hidden {
+  color: var(--muted);
+  letter-spacing: 6px;
+  user-select: none;
+}
+
 .label {
   text-align: center;
   margin: 0;
@@ -195,6 +201,42 @@ textarea {
 
 .player-list.sortable li {
   cursor: grab;
+}
+
+.player-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-move {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-move:hover:not(:disabled) {
+  background: var(--secondary);
+}
+
+.btn-move:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.drag-handle {
+  color: var(--muted);
+  padding-left: 2px;
 }
 
 .scoreboard-header {

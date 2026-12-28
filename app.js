@@ -6,7 +6,9 @@ let state = {
   isLeader: false,
   pollTimer: null,
   lastTurnKey: '',
-  sortable: null
+  sortable: null,
+  currentWord: '',
+  wordHidden: false
 };
 
 // Elements
@@ -32,8 +34,11 @@ const els = {
   viewChooserActive: document.getElementById('view-chooser-active'),
   btnWordA: document.getElementById('btn-word-a'),
   btnWordB: document.getElementById('btn-word-b'),
+  btnNextWords: document.getElementById('btn-next-words'),
+  chooserError: document.getElementById('chooser-error'),
   chooserWordDisplay: document.getElementById('chooser-word-display'),
   btnReadChooser: document.getElementById('btn-read-chooser'),
+  btnToggleChooserWord: document.getElementById('btn-toggle-chooser-word'),
   btnTheyGuessed: document.getElementById('btn-they-guessed'),
   cluesInputArea: document.getElementById('clues-input-area'),
   inputClues: document.getElementById('input-clues'),
@@ -46,6 +51,7 @@ const els = {
   playerWordArea: document.getElementById('player-word-area'),
   playerWordDisplay: document.getElementById('player-word-display'),
   btnReadPlayer: document.getElementById('btn-read-player'),
+  btnTogglePlayerWord: document.getElementById('btn-toggle-player-word'),
   scoreTableBody: document.querySelector('#score-table tbody')
 };
 
@@ -120,14 +126,110 @@ els.btnWordB.addEventListener('click', () => chooseWord(els.btnWordB.textContent
 async function chooseWord(word) {
   els.btnWordA.disabled = true;
   els.btnWordB.disabled = true;
-  const data = await apiCall({ action: 'chooseWord', gameCode: state.gameCode, word });
-  renderGame(data);
-  els.btnWordA.disabled = false;
-  els.btnWordB.disabled = false;
+  els.btnNextWords.disabled = true;
+  els.chooserError.textContent = '';
+  try {
+    const data = await apiCall({ action: 'chooseWord', gameCode: state.gameCode, word });
+    if (data.error) {
+      els.chooserError.textContent = data.error;
+    } else {
+      renderGame(data);
+    }
+  } catch (err) {
+    els.chooserError.textContent = 'Could not connect to server.';
+  } finally {
+    els.btnWordA.disabled = false;
+    els.btnWordB.disabled = false;
+    els.btnNextWords.disabled = false;
+  }
 }
 
-els.btnReadChooser.addEventListener('click', () => speakWord(els.chooserWordDisplay.textContent));
-els.btnReadPlayer.addEventListener('click', () => speakWord(els.playerWordDisplay.textContent));
+els.btnNextWords.addEventListener('click', async () => {
+  els.btnWordA.disabled = true;
+  els.btnWordB.disabled = true;
+  els.btnNextWords.disabled = true;
+  els.chooserError.textContent = '';
+  try {
+    const data = await apiCall({ action: 'nextWords', gameCode: state.gameCode });
+    if (data.error) {
+      els.chooserError.textContent = data.error;
+    } else {
+      renderGame(data);
+    }
+  } catch (err) {
+    els.chooserError.textContent = 'Could not connect to server.';
+  } finally {
+    els.btnWordA.disabled = false;
+    els.btnWordB.disabled = false;
+    els.btnNextWords.disabled = false;
+  }
+});
+
+function applyWordVisibility() {
+  const display = state.wordHidden ? '••••••' : state.currentWord;
+  const label = state.wordHidden ? 'Show word' : 'Hide word';
+
+  els.chooserWordDisplay.textContent = display;
+  els.chooserWordDisplay.classList.toggle('word-hidden', state.wordHidden);
+  els.btnReadChooser.classList.toggle('hidden', state.wordHidden);
+  els.btnToggleChooserWord.textContent = label;
+
+  els.playerWordDisplay.textContent = display;
+  els.playerWordDisplay.classList.toggle('word-hidden', state.wordHidden);
+  els.btnReadPlayer.classList.toggle('hidden', state.wordHidden);
+  els.btnTogglePlayerWord.textContent = label;
+}
+
+function toggleWordVisibility() {
+  state.wordHidden = !state.wordHidden;
+  applyWordVisibility();
+}
+
+els.btnReadChooser.addEventListener('click', () => speakWord(state.currentWord));
+els.btnReadPlayer.addEventListener('click', () => speakWord(state.currentWord));
+els.btnToggleChooserWord.addEventListener('click', toggleWordVisibility);
+els.btnTogglePlayerWord.addEventListener('click', toggleWordVisibility);
+
+// Auto-insert "• " bullet points in guesser notes
+const BULLET = '• ';
+
+els.guesserNotes.addEventListener('focus', () => {
+  if (els.guesserNotes.value === '') {
+    els.guesserNotes.value = BULLET;
+    els.guesserNotes.setSelectionRange(BULLET.length, BULLET.length);
+  }
+});
+
+els.guesserNotes.addEventListener('blur', () => {
+  if (els.guesserNotes.value.trim() === '•') {
+    els.guesserNotes.value = '';
+  }
+});
+
+els.guesserNotes.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    const start = els.guesserNotes.selectionStart;
+    const end = els.guesserNotes.selectionEnd;
+    const val = els.guesserNotes.value;
+    const insert = '\n' + BULLET;
+    els.guesserNotes.value = val.slice(0, start) + insert + val.slice(end);
+    const caret = start + insert.length;
+    els.guesserNotes.setSelectionRange(caret, caret);
+  }
+});
+
+els.guesserNotes.addEventListener('input', (e) => {
+  if (e.inputType === 'insertLineBreak' || e.data === '\n') {
+    const pos = els.guesserNotes.selectionStart;
+    const val = els.guesserNotes.value;
+    if (pos > 0 && val[pos - 1] === '\n') {
+      els.guesserNotes.value = val.slice(0, pos) + BULLET + val.slice(pos);
+      const caret = pos + BULLET.length;
+      els.guesserNotes.setSelectionRange(caret, caret);
+    }
+  }
+});
 
 els.btnTheyGuessed.addEventListener('click', () => {
   els.btnTheyGuessed.classList.add('hidden');
@@ -184,19 +286,61 @@ function renderGame(data) {
   }
 }
 
+async function savePlayerOrder() {
+  const order = Array.from(els.playerList.children).map(li => li.dataset.name);
+  try {
+    await apiCall({ action: 'reorder', gameCode: state.gameCode, order });
+  } catch (err) {
+    // Next poll will resync order if save fails
+  }
+}
+
+function updateReorderButtons() {
+  const items = Array.from(els.playerList.children);
+  items.forEach((li, index) => {
+    const upBtn = li.querySelector('.btn-move-up');
+    const downBtn = li.querySelector('.btn-move-down');
+    if (upBtn) upBtn.disabled = index === 0;
+    if (downBtn) downBtn.disabled = index === items.length - 1;
+  });
+}
+
+els.playerList.addEventListener('click', async (e) => {
+  if (!state.isLeader) return;
+  const btn = e.target.closest('.btn-move');
+  if (!btn || btn.disabled) return;
+
+  const li = btn.closest('li');
+  if (!li) return;
+
+  if (btn.classList.contains('btn-move-up') && li.previousElementSibling) {
+    els.playerList.insertBefore(li, li.previousElementSibling);
+  } else if (btn.classList.contains('btn-move-down') && li.nextElementSibling) {
+    els.playerList.insertBefore(li.nextElementSibling, li);
+  } else {
+    return;
+  }
+
+  updateReorderButtons();
+  await savePlayerOrder();
+});
+
 function renderLobby(data) {
   els.lobbyInstructions.textContent = state.isLeader
-    ? 'Drag players into turn order, then start the game!'
+    ? 'Use the arrows or drag players into turn order, then start the game!'
     : 'Waiting for the game leader to start...';
   els.btnStart.classList.toggle('hidden', !state.isLeader);
 
   const currentNames = Array.from(els.playerList.children).map(li => li.dataset.name);
   const incomingNames = data.players.map(p => p.name);
+  const leaderFlag = String(state.isLeader);
 
-  if (JSON.stringify(currentNames) !== JSON.stringify(incomingNames)) {
+  if (JSON.stringify(currentNames) !== JSON.stringify(incomingNames) || els.playerList.dataset.leader !== leaderFlag) {
+    els.playerList.dataset.leader = leaderFlag;
     els.playerList.innerHTML = data.players
-      .map(p => `<li data-name="${p.name}"><span>${p.name}${p.isLeader ? ' ★' : ''}</span>${state.isLeader ? '<span>☰</span>' : ''}</li>`)
+      .map(p => `<li data-name="${p.name}"><span>${p.name}${p.isLeader ? ' ★' : ''}</span>${state.isLeader ? '<div class="player-actions"><button type="button" class="btn-move btn-move-up" aria-label="Move up" title="Move up">▲</button><button type="button" class="btn-move btn-move-down" aria-label="Move down" title="Move down">▼</button><span class="drag-handle" aria-hidden="true">☰</span></div>' : ''}</li>`)
       .join('');
+    updateReorderButtons();
   }
 
   els.playerList.classList.toggle('sortable', state.isLeader);
@@ -204,9 +348,11 @@ function renderLobby(data) {
   if (state.isLeader && !state.sortable) {
     state.sortable = new Sortable(els.playerList, {
       animation: 150,
+      filter: '.btn-move',
+      preventOnFilter: false,
       onEnd: async () => {
-        const order = Array.from(els.playerList.children).map(li => li.dataset.name);
-        await apiCall({ action: 'reorder', gameCode: state.gameCode, order });
+        updateReorderButtons();
+        await savePlayerOrder();
       }
     });
   }
@@ -226,7 +372,11 @@ function renderPlay(data) {
     els.guesserNotes.value = '';
     els.cluesInputArea.classList.add('hidden');
     els.btnTheyGuessed.classList.remove('hidden');
+    els.chooserError.textContent = '';
+    state.wordHidden = false;
   }
+
+  state.currentWord = data.chosenWord || '';
 
   els.viewChooserPick.classList.add('hidden');
   els.viewChooserActive.classList.add('hidden');
@@ -240,7 +390,7 @@ function renderPlay(data) {
       els.btnWordB.textContent = data.wordB;
     } else {
       els.viewChooserActive.classList.remove('hidden');
-      els.chooserWordDisplay.textContent = data.chosenWord;
+      applyWordVisibility();
     }
   } else if (isGuesser) {
     els.viewGuesser.classList.remove('hidden');
@@ -256,7 +406,7 @@ function renderPlay(data) {
     } else {
       els.playerWaiting.classList.add('hidden');
       els.playerWordArea.classList.remove('hidden');
-      els.playerWordDisplay.textContent = data.chosenWord;
+      applyWordVisibility();
     }
   }
 }

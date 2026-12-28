@@ -60,6 +60,8 @@
           <button id="btn-word-a" class="btn choice"></button>
           <button id="btn-word-b" class="btn choice"></button>
         </div>
+        <button id="btn-next-words" class="btn secondary">Next two</button>
+        <p id="chooser-error" class="error"></p>
       </div>
 
       <!-- CHOOSER: WORD SELECTED / ACTIVE ROUND -->
@@ -67,6 +69,7 @@
         <p class="label">The word is:</p>
         <div class="secret-word" id="chooser-word-display"></div>
         <button id="btn-read-chooser" class="btn secondary">🔊 Read it to me</button>
+        <button id="btn-toggle-chooser-word" class="btn secondary">Hide word</button>
         <hr />
         <button id="btn-they-guessed" class="btn primary">They guessed it!</button>
         <div id="clues-input-area" class="hidden">
@@ -82,7 +85,7 @@
         <p id="guesser-status" class="muted">Waiting for the Chooser to pick a word...</p>
         <div class="form-group">
           <label for="guesser-notes">Your Notes (private to your screen)</label>
-          <textarea id="guesser-notes" rows="5" placeholder="Write down clues as people describe theirs..."></textarea>
+          <textarea id="guesser-notes" rows="5" placeholder="• Write down clues as people describe theirs..."></textarea>
         </div>
       </div>
 
@@ -93,6 +96,7 @@
           <p class="label">The word is:</p>
           <div class="secret-word" id="player-word-display"></div>
           <button id="btn-read-player" class="btn secondary">🔊 Read it to me</button>
+          <button id="btn-toggle-player-word" class="btn secondary">Hide word</button>
         </div>
       </div>
     </section>

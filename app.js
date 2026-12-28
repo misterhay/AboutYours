@@ -74,6 +74,71 @@ function speakWord(word) {
   window.speechSynthesis.speak(utter);
 }
 
+const STORAGE_KEYS = {
+  gameCode: 'aboutYours.gameCode',
+  playerName: 'aboutYours.playerName'
+};
+
+function loadSavedJoinInfo() {
+  try {
+    const savedCode = localStorage.getItem(STORAGE_KEYS.gameCode);
+    const savedName = localStorage.getItem(STORAGE_KEYS.playerName);
+    if (savedCode) els.inputCode.value = savedCode;
+    if (savedName) els.inputName.value = savedName;
+  } catch (err) {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
+function saveJoinInfo(gameCode, playerName) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.gameCode, gameCode);
+    localStorage.setItem(STORAGE_KEYS.playerName, playerName);
+  } catch (err) {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
+function clearSavedName() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.playerName);
+  } catch (err) {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
+loadSavedJoinInfo();
+
+// Tap name in header to clear it and return to join screen
+els.displayName.addEventListener('click', () => {
+  if (state.pollTimer) {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
+  if (state.sortable) {
+    state.sortable.destroy();
+    state.sortable = null;
+  }
+
+  clearSavedName();
+  els.inputName.value = '';
+  els.joinError.textContent = '';
+  els.btnJoin.disabled = false;
+
+  state.playerName = '';
+  state.isLeader = false;
+  state.lastTurnKey = '';
+  state.currentWord = '';
+  state.wordHidden = false;
+
+  els.roomBadge.classList.add('hidden');
+  els.lobbyScreen.classList.add('hidden');
+  els.gameScreen.classList.add('hidden');
+  els.scoreboardScreen.classList.add('hidden');
+  els.joinScreen.classList.remove('hidden');
+  els.inputName.focus();
+});
+
 // Event Listeners
 els.btnJoin.addEventListener('click', async () => {
   const gameCode = els.inputCode.value.trim().toUpperCase();
@@ -100,6 +165,7 @@ els.btnJoin.addEventListener('click', async () => {
     }
     state.gameCode = gameCode;
     state.playerName = name;
+    saveJoinInfo(gameCode, name);
     els.displayCode.textContent = gameCode;
     els.displayName.textContent = name;
     els.roomBadge.classList.remove('hidden');

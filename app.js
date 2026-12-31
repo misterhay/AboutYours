@@ -88,12 +88,78 @@ function setButtonLoading(btn, isLoading, loadingText) {
   }
 }
 
+let activeUtterance = null;
+let speakDelayTimer = null;
+let cachedVoices = [];
+
+function refreshVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices();
+  if (voices && voices.length > 0) cachedVoices = voices;
+}
+
+if ('speechSynthesis' in window) {
+  refreshVoices();
+  if ('onvoiceschanged' in window.speechSynthesis) {
+    window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+  }
+}
+
+function getPreferredVoice() {
+  if (cachedVoices.length === 0) refreshVoices();
+  const isEnglish = (v) => v.lang && v.lang.toLowerCase().startsWith('en');
+  return (
+    cachedVoices.find((v) => isEnglish(v) && v.localService) ||
+    cachedVoices.find(isEnglish) ||
+    cachedVoices[0] ||
+    null
+  );
+}
+
 function speakWord(word) {
   if (!word || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(word);
-  utter.rate = 0.9;
-  window.speechSynthesis.speak(utter);
+
+  const synth = window.speechSynthesis;
+  if (speakDelayTimer) {
+    clearTimeout(speakDelayTimer);
+    speakDelayTimer = null;
+  }
+
+  const doSpeak = () => {
+    const utter = new SpeechSynthesisUtterance(String(word));
+    const voice = getPreferredVoice();
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
+    } else {
+      utter.lang = 'en-US';
+    }
+    utter.rate = 0.9;
+    utter.volume = 1;
+    utter.onend = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+    };
+    utter.onerror = (err) => {
+      if (activeUtterance === utter) activeUtterance = null;
+      console.warn('Speech synthesis error:', err.error);
+    };
+
+    activeUtterance = utter;
+    if (synth.paused) synth.resume();
+    synth.speak(utter);
+  };
+
+  // Avoid Chromium's cancel()+speak() race that swallows audio on Windows
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    speakDelayTimer = setTimeout(() => {
+      speakDelayTimer = null;
+      doSpeak();
+    }, 60);
+  } else {
+    // Call synchronously inside click handler so iOS Safari allows playback
+    doSpeak();
+  }
 }
 
 const STORAGE_KEYS = {

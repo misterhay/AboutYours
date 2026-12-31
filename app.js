@@ -27,6 +27,7 @@ const els = {
   lobbyInstructions: document.getElementById('lobby-instructions'),
   playerList: document.getElementById('player-list'),
   btnStart: document.getElementById('btn-start'),
+  btnNewWord: document.getElementById('btn-new-word'),
   btnReset: document.getElementById('btn-reset'),
   roleGuesser: document.getElementById('role-guesser'),
   roleChooser: document.getElementById('role-chooser'),
@@ -298,16 +299,24 @@ els.btnTogglePlayerWord.addEventListener('click', toggleWordVisibility);
 // Auto-insert "• " bullet points in guesser notes
 const BULLET = '• ';
 
+function autoResizeNotes() {
+  els.guesserNotes.style.height = 'auto';
+  const borderHeight = els.guesserNotes.offsetHeight - els.guesserNotes.clientHeight;
+  els.guesserNotes.style.height = `${els.guesserNotes.scrollHeight + borderHeight}px`;
+}
+
 els.guesserNotes.addEventListener('focus', () => {
   if (els.guesserNotes.value === '') {
     els.guesserNotes.value = BULLET;
     els.guesserNotes.setSelectionRange(BULLET.length, BULLET.length);
   }
+  autoResizeNotes();
 });
 
 els.guesserNotes.addEventListener('blur', () => {
   if (els.guesserNotes.value.trim() === '•') {
     els.guesserNotes.value = '';
+    autoResizeNotes();
   }
 });
 
@@ -321,6 +330,7 @@ els.guesserNotes.addEventListener('keydown', (e) => {
     els.guesserNotes.value = val.slice(0, start) + insert + val.slice(end);
     const caret = start + insert.length;
     els.guesserNotes.setSelectionRange(caret, caret);
+    autoResizeNotes();
   }
 });
 
@@ -334,6 +344,7 @@ els.guesserNotes.addEventListener('input', (e) => {
       els.guesserNotes.setSelectionRange(caret, caret);
     }
   }
+  autoResizeNotes();
 });
 
 els.btnTheyGuessed.addEventListener('click', () => {
@@ -357,6 +368,23 @@ els.btnSubmitClues.addEventListener('click', async () => {
     // Allow retry if request fails
   } finally {
     setButtonLoading(els.btnSubmitClues, false);
+  }
+});
+
+els.btnNewWord.addEventListener('click', async () => {
+  if (!confirm('Pick a new word for this turn?')) return;
+  setButtonLoading(els.btnNewWord, true, 'Loading...');
+  try {
+    const data = await apiCall({ action: 'newWord', gameCode: state.gameCode });
+    if (data.error) {
+      alert(data.error);
+    } else {
+      renderGame(data);
+    }
+  } catch (err) {
+    alert('Could not connect to server.');
+  } finally {
+    setButtonLoading(els.btnNewWord, false);
   }
 });
 
@@ -387,6 +415,7 @@ function renderGame(data) {
   state.isLeader = me ? me.isLeader : false;
 
   els.btnReset.classList.toggle('hidden', !state.isLeader);
+  els.btnNewWord.classList.toggle('hidden', !state.isLeader || data.status === 'LOBBY');
 
   // Update Scoreboard (sorted golf-style: lowest first)
   const sortedScores = [...data.players].sort((a, b) => a.score - b.score);
@@ -486,7 +515,8 @@ function renderPlay(data) {
 
   // Reset notes when a new turn begins
   const turnKey = `${data.guesserIndex}-${data.wordA}`;
-  if (state.lastTurnKey !== turnKey) {
+  const turnChanged = state.lastTurnKey !== turnKey;
+  if (turnChanged) {
     state.lastTurnKey = turnKey;
     els.guesserNotes.value = '';
     els.cluesInputArea.classList.add('hidden');
@@ -499,6 +529,8 @@ function renderPlay(data) {
   }
 
   state.currentWord = data.chosenWord || '';
+
+  const wasGuesserHidden = els.viewGuesser.classList.contains('hidden');
 
   els.viewChooserPick.classList.add('hidden');
   els.viewChooserActive.classList.add('hidden');
@@ -519,6 +551,7 @@ function renderPlay(data) {
     els.guesserStatus.textContent = data.status === 'CHOOSING'
       ? `Waiting for ${data.chooserName} to choose a word...`
       : 'The word has been chosen! Ask "Tell me about yours."';
+    if (wasGuesserHidden || turnChanged) autoResizeNotes();
   } else {
     els.viewPlayer.classList.remove('hidden');
     if (data.status === 'CHOOSING') {

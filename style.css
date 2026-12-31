@@ -102,6 +102,12 @@ textarea {
   font-weight: 700;
 }
 
+#guesser-notes {
+  overflow-y: hidden;
+  resize: none;
+  min-height: 120px;
+}
+
 .btn {
   width: 100%;
   padding: 12px 16px;
@@ -323,7 +329,19 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 10px;
+}
+
+.scoreboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scoreboard-actions .btn {
+  margin-top: 0;
 }
 
 .scoreboard-header h3 {

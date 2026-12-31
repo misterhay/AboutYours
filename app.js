@@ -448,7 +448,7 @@ function renderGame(data) {
   // Update Scoreboard (sorted golf-style: lowest first)
   const sortedScores = [...data.players].sort((a, b) => a.score - b.score);
   els.scoreTableBody.innerHTML = sortedScores
-    .map(p => `<tr><td>${p.name}${p.isLeader ? ' ★' : ''}</td><td>${p.score}</td></tr>`)
+    .map(p => `<tr><td>${p.name}${p.isLeader ? ' ★' : ''}</td><td>${p.turns ?? 0}</td><td>${p.score}</td></tr>`)
     .join('');
 
   if (data.status === 'LOBBY') {

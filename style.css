@@ -365,6 +365,11 @@ th, td {
   border-bottom: 1px solid #e5e7eb;
 }
 
+th:nth-child(2), td:nth-child(2) {
+  text-align: right;
+  color: var(--muted);
+}
+
 th:last-child, td:last-child {
   text-align: right;
   font-weight: 700;

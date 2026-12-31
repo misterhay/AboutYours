@@ -271,9 +271,37 @@ els.btnNextWords.addEventListener('click', async () => {
   }
 });
 
+let readArmTimer = null;
+
+function disarmReadButtons() {
+  if (readArmTimer) {
+    clearTimeout(readArmTimer);
+    readArmTimer = null;
+  }
+  els.btnReadChooser.classList.remove('armed');
+  els.btnReadPlayer.classList.remove('armed');
+  delete els.btnReadChooser.dataset.armed;
+  delete els.btnReadPlayer.dataset.armed;
+}
+
+function handleReadClick(btn) {
+  if (btn.dataset.armed === 'true') {
+    disarmReadButtons();
+    speakWord(state.currentWord);
+    return;
+  }
+
+  disarmReadButtons();
+  btn.dataset.armed = 'true';
+  btn.classList.add('armed');
+  readArmTimer = setTimeout(disarmReadButtons, 3000);
+}
+
 function applyWordVisibility() {
   const display = state.wordHidden ? '••••••' : state.currentWord;
   const label = state.wordHidden ? 'Show word' : 'Hide word';
+
+  if (state.wordHidden) disarmReadButtons();
 
   els.chooserWordDisplay.textContent = display;
   els.chooserWordDisplay.classList.toggle('word-hidden', state.wordHidden);
@@ -291,8 +319,8 @@ function toggleWordVisibility() {
   applyWordVisibility();
 }
 
-els.btnReadChooser.addEventListener('click', () => speakWord(state.currentWord));
-els.btnReadPlayer.addEventListener('click', () => speakWord(state.currentWord));
+els.btnReadChooser.addEventListener('click', () => handleReadClick(els.btnReadChooser));
+els.btnReadPlayer.addEventListener('click', () => handleReadClick(els.btnReadPlayer));
 els.btnToggleChooserWord.addEventListener('click', toggleWordVisibility);
 els.btnTogglePlayerWord.addEventListener('click', toggleWordVisibility);
 
@@ -526,6 +554,7 @@ function renderPlay(data) {
     els.chooserStatus.textContent = '';
     els.chooserStatus.classList.add('hidden');
     state.wordHidden = false;
+    disarmReadButtons();
   }
 
   state.currentWord = data.chosenWord || '';

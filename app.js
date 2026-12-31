@@ -6,7 +6,6 @@ let state = {
   isLeader: false,
   pollTimer: null,
   lastTurnKey: '',
-  sortable: null,
   currentWord: '',
   wordHidden: false
 };
@@ -202,10 +201,6 @@ els.displayName.addEventListener('click', () => {
   if (state.pollTimer) {
     clearInterval(state.pollTimer);
     state.pollTimer = null;
-  }
-  if (state.sortable) {
-    state.sortable.destroy();
-    state.sortable = null;
   }
 
   clearSavedName();
@@ -567,6 +562,61 @@ els.playerList.addEventListener('click', async (e) => {
   await savePlayerOrder();
 });
 
+// Built-in pointer drag-and-drop reordering (mouse + touch)
+let dragItem = null;
+let dragStartOrder = '';
+
+els.playerList.addEventListener('pointerdown', (e) => {
+  if (!state.isLeader || e.button > 0) return;
+  if (e.target.closest('.btn-move')) return;
+  if (e.pointerType === 'touch' && !e.target.closest('.drag-handle')) return;
+
+  const li = e.target.closest('li');
+  if (!li || li.parentElement !== els.playerList) return;
+
+  dragItem = li;
+  dragStartOrder = JSON.stringify(Array.from(els.playerList.children).map(el => el.dataset.name));
+  dragItem.classList.add('dragging');
+  els.playerList.setPointerCapture(e.pointerId);
+});
+
+els.playerList.addEventListener('pointermove', (e) => {
+  if (!dragItem) return;
+
+  const siblings = Array.from(els.playerList.children).filter(el => el !== dragItem);
+  for (const sib of siblings) {
+    const rect = sib.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    if (e.clientY < midY) {
+      if (sib.previousElementSibling !== dragItem) {
+        els.playerList.insertBefore(dragItem, sib);
+      }
+      return;
+    }
+  }
+  if (els.playerList.lastElementChild !== dragItem) {
+    els.playerList.appendChild(dragItem);
+  }
+});
+
+async function finishDrag(e) {
+  if (!dragItem) return;
+  dragItem.classList.remove('dragging');
+  if (e && els.playerList.hasPointerCapture(e.pointerId)) {
+    els.playerList.releasePointerCapture(e.pointerId);
+  }
+  dragItem = null;
+
+  const endOrder = JSON.stringify(Array.from(els.playerList.children).map(el => el.dataset.name));
+  updateReorderButtons();
+  if (endOrder !== dragStartOrder) {
+    await savePlayerOrder();
+  }
+}
+
+els.playerList.addEventListener('pointerup', finishDrag);
+els.playerList.addEventListener('pointercancel', finishDrag);
+
 function renderLobby(data) {
   els.lobbyInstructions.textContent = state.isLeader
     ? 'Use the arrows or drag players into turn order, then start the game!'
@@ -577,7 +627,7 @@ function renderLobby(data) {
   const incomingNames = data.players.map(p => p.name);
   const leaderFlag = String(state.isLeader);
 
-  if (JSON.stringify(currentNames) !== JSON.stringify(incomingNames) || els.playerList.dataset.leader !== leaderFlag) {
+  if (!dragItem && (JSON.stringify(currentNames) !== JSON.stringify(incomingNames) || els.playerList.dataset.leader !== leaderFlag)) {
     els.playerList.dataset.leader = leaderFlag;
     els.playerList.innerHTML = data.players
       .map(p => `<li data-name="${p.name}"><span>${p.name}${p.isLeader ? ' ★' : ''}</span>${state.isLeader ? '<div class="player-actions"><button type="button" class="btn-move btn-move-up" aria-label="Move up" title="Move up">▲</button><button type="button" class="btn-move btn-move-down" aria-label="Move down" title="Move down">▼</button><span class="drag-handle" aria-hidden="true">☰</span></div>' : ''}</li>`)
@@ -586,18 +636,6 @@ function renderLobby(data) {
   }
 
   els.playerList.classList.toggle('sortable', state.isLeader);
-
-  if (state.isLeader && !state.sortable) {
-    state.sortable = new Sortable(els.playerList, {
-      animation: 150,
-      filter: '.btn-move',
-      preventOnFilter: false,
-      onEnd: async () => {
-        updateReorderButtons();
-        await savePlayerOrder();
-      }
-    });
-  }
 }
 
 function renderPlay(data) {

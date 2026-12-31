@@ -288,6 +288,15 @@ textarea {
 
 .player-list.sortable li {
   cursor: grab;
+  user-select: none;
+}
+
+.player-list.sortable li.dragging {
+  cursor: grabbing;
+  background: #eff6ff;
+  border-color: var(--primary);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  opacity: 0.95;
 }
 
 .player-actions {
@@ -328,7 +337,8 @@ textarea {
 
 .drag-handle {
   color: var(--muted);
-  padding-left: 2px;
+  padding: 4px 2px 4px 4px;
+  touch-action: none;
 }
 
 .scoreboard-header {
